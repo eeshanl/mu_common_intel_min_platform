@@ -382,8 +382,7 @@ IntelVTdInitialize (
   )
 {
   EFI_STATUS  Status;
-
-  // EFI_HANDLE  Handle;     // MU_CHANGE
+  EFI_HANDLE  Handle;
 
   if ((PcdGet8 (PcdVTdPolicyPropertyMask) & BIT0) == 0) {
     return EFI_UNSUPPORTED;
@@ -391,16 +390,14 @@ IntelVTdInitialize (
 
   InitializeDmaProtection ();
 
-  // MU_CHANGE [BEGIN] - Delay IOMMU protocol install until DMAR table has been initialized
-  // Handle = NULL;
-  // Status = gBS->InstallMultipleProtocolInterfaces (
-  //                &Handle,
-  //                &gEdkiiIoMmuProtocolGuid, &mIntelVTd,
-  //                NULL
-  //                );
-  // ASSERT_EFI_ERROR (Status);
-  Status = EFI_SUCCESS;
-  // MU_CHANGE [END]
+  Handle = NULL;
+  Status = gBS->InstallMultipleProtocolInterfaces (
+                  &Handle,
+                  &gEdkiiIoMmuProtocolGuid,
+                  &mIntelVTd,
+                  NULL
+                  );
+  ASSERT_EFI_ERROR (Status);
 
   return Status;
 }
