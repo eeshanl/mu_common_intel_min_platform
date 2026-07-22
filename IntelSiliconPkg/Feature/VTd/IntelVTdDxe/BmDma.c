@@ -168,6 +168,10 @@ IoMmuMap (
     return EFI_INVALID_PARAMETER;
   }
 
+  if (!mVtdInitialized) {
+    return EFI_NOT_READY;
+  }
+
   DEBUG ((DEBUG_VERBOSE, "IoMmuMap: ==> 0x%08x - 0x%08x (%x)\n", HostAddress, *NumberOfBytes, Operation));
 
   //
@@ -432,6 +436,10 @@ IoMmuAllocateBuffer (
   EFI_PHYSICAL_ADDRESS  PhysicalAddress;
 
   DEBUG ((DEBUG_VERBOSE, "IoMmuAllocateBuffer: ==> 0x%08x\n", Pages));
+
+  if (!mVtdInitialized) {
+    return EFI_NOT_READY;
+  }
 
   //
   // Validate Attributes
