@@ -246,10 +246,6 @@ VTdSetAttribute (
   DEBUG ((DEBUG_VERBOSE, "PCI(S%x.B%x.D%x.F%x) ", Segment, SourceId.Bits.Bus, SourceId.Bits.Device, SourceId.Bits.Function));
   DEBUG ((DEBUG_VERBOSE, "(0x%lx~0x%lx) - %lx\n", DeviceAddress, Length, IoMmuAccess));
 
-  if (!mVtdInitialized) {
-    return EFI_NOT_READY;
-  }
-
   PERF_CODE (
     AsciiSPrint (PerfToken, sizeof (PerfToken), "S%04xB%02xD%02xF%01x", Segment, SourceId.Bits.Bus, SourceId.Bits.Device, SourceId.Bits.Function);
     Identifier = (Segment << 16) | SourceId.Uint16;
@@ -332,6 +328,10 @@ IoMmuSetAttribute (
   EFI_PHYSICAL_ADDRESS  DeviceAddress;
   UINTN                 NumberOfPages;
   EFI_TPL               OriginalTpl;
+
+  if (!mVtdInitialized) {
+    return EFI_NOT_READY;
+  }
 
   OriginalTpl = gBS->RaiseTPL (VTD_TPL_LEVEL);
 
