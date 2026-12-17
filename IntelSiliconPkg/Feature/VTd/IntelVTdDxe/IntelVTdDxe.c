@@ -13,6 +13,9 @@
   DMA bus master.
 
   @param  This                  The protocol instance pointer.
+  @param  DeviceHandle          The device performing the DMA, or NULL if it is
+                                unknown. It is not used by this implementation,
+                                which identifies the device in SetAttribute().
   @param  Operation             Indicates if the bus master is going to read or write to system memory.
   @param  HostAddress           The system memory address to map to the PCI controller.
   @param  NumberOfBytes         On input the number of bytes to map. On output the number of bytes
@@ -32,6 +35,7 @@ EFI_STATUS
 EFIAPI
 IoMmuMap (
   IN     EDKII_IOMMU_PROTOCOL   *This,
+  IN     EFI_HANDLE             DeviceHandle OPTIONAL,
   IN     EDKII_IOMMU_OPERATION  Operation,
   IN     VOID                   *HostAddress,
   IN OUT UINTN                  *NumberOfBytes,
@@ -245,33 +249,18 @@ VTdSetAttribute (
   DEBUG ((DEBUG_VERBOSE, "PCI(S%x.B%x.D%x.F%x) ", Segment, SourceId.Bits.Bus, SourceId.Bits.Device, SourceId.Bits.Function));
   DEBUG ((DEBUG_VERBOSE, "(0x%lx~0x%lx) - %lx\n", DeviceAddress, Length, IoMmuAccess));
 
-  if (mAcpiDmarTable == NULL) {
-    //
-    // Record the entry to driver global variable.
-    // As such once VTd is activated, the setting can be adopted.
-    //
-    if ((PcdGet8 (PcdVTdPolicyPropertyMask) & BIT2) != 0) {
-      //
-      // Force no IOMMU access attribute request recording before DMAR table is installed.
-      //
-      return EFI_NOT_READY;
-    }
+  PERF_CODE (
+    AsciiSPrint (PerfToken, sizeof (PerfToken), "S%04xB%02xD%02xF%01x", Segment, SourceId.Bits.Bus, SourceId.Bits.Device, SourceId.Bits.Function);
+    Identifier = (Segment << 16) | SourceId.Uint16;
+    PERF_START_EX (gImageHandle, PerfToken, "IntelVTD", 0, Identifier);
+    );
 
-    Status = RequestAccessAttribute (Segment, SourceId, DeviceAddress, Length, IoMmuAccess);
-  } else {
-    PERF_CODE (
-      AsciiSPrint (PerfToken, sizeof (PerfToken), "S%04xB%02xD%02xF%01x", Segment, SourceId.Bits.Bus, SourceId.Bits.Device, SourceId.Bits.Function);
-      Identifier = (Segment << 16) | SourceId.Uint16;
-      PERF_START_EX (gImageHandle, PerfToken, "IntelVTD", 0, Identifier);
-      );
+  Status = SetAccessAttribute (Segment, SourceId, DeviceAddress, Length, IoMmuAccess);
 
-    Status = SetAccessAttribute (Segment, SourceId, DeviceAddress, Length, IoMmuAccess);
-
-    PERF_CODE (
-      Identifier = (Segment << 16) | SourceId.Uint16;
-      PERF_END_EX (gImageHandle, PerfToken, "IntelVTD", 0, Identifier);
-      );
-  }
+  PERF_CODE (
+    Identifier = (Segment << 16) | SourceId.Uint16;
+    PERF_END_EX (gImageHandle, PerfToken, "IntelVTD", 0, Identifier);
+    );
 
   if (!EFI_ERROR (Status)) {
     SyncDeviceHandleToMapInfo (
@@ -336,6 +325,10 @@ IoMmuSetAttribute (
   UINTN                 NumberOfPages;
   EFI_TPL               OriginalTpl;
 
+  if (!mVtdInitialized) {
+    return EFI_NOT_READY;
+  }
+
   OriginalTpl = gBS->RaiseTPL (VTD_TPL_LEVEL);
 
   Status = GetDeviceInfoFromMapping (Mapping, &DeviceAddress, &NumberOfPages);
@@ -382,8 +375,7 @@ IntelVTdInitialize (
   )
 {
   EFI_STATUS  Status;
-
-  // EFI_HANDLE  Handle;     // MU_CHANGE
+  EFI_HANDLE  Handle;
 
   if ((PcdGet8 (PcdVTdPolicyPropertyMask) & BIT0) == 0) {
     return EFI_UNSUPPORTED;
@@ -391,16 +383,14 @@ IntelVTdInitialize (
 
   InitializeDmaProtection ();
 
-  // MU_CHANGE [BEGIN] - Delay IOMMU protocol install until DMAR table has been initialized
-  // Handle = NULL;
-  // Status = gBS->InstallMultipleProtocolInterfaces (
-  //                &Handle,
-  //                &gEdkiiIoMmuProtocolGuid, &mIntelVTd,
-  //                NULL
-  //                );
-  // ASSERT_EFI_ERROR (Status);
-  Status = EFI_SUCCESS;
-  // MU_CHANGE [END]
+  Handle = NULL;
+  Status = gBS->InstallMultipleProtocolInterfaces (
+                  &Handle,
+                  &gEdkiiIoMmuProtocolGuid,
+                  &mIntelVTd,
+                  NULL
+                  );
+  ASSERT_EFI_ERROR (Status);
 
   return Status;
 }

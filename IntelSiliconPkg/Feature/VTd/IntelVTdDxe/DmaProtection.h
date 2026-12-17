@@ -137,10 +137,9 @@ extern VTD_UNIT_INFORMATION  *mVtdUnitInformation;
 extern UINT64  mBelow4GMemoryLimit;
 extern UINT64  mAbove4GMemoryLimit;
 
-extern EDKII_PLATFORM_VTD_POLICY_PROTOCOL  *mPlatformVTdPolicy;
+extern BOOLEAN  mVtdInitialized;
 
-// MU_CHANGE - Delay IOMMU protocol install until DMAR table has been initialized.
-extern EDKII_IOMMU_PROTOCOL  mIntelVTd;
+extern EDKII_PLATFORM_VTD_POLICY_PROTOCOL  *mPlatformVTdPolicy;
 
 /**
   Prepare VTD configuration.

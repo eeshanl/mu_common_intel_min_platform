@@ -128,6 +128,9 @@ SyncDeviceHandleToMapInfo (
   DMA bus master.
 
   @param  This                  The protocol instance pointer.
+  @param  DeviceHandle          The device performing the DMA, or NULL if it is
+                                unknown. It is not used by this implementation,
+                                which identifies the device in SetAttribute().
   @param  Operation             Indicates if the bus master is going to read or write to system memory.
   @param  HostAddress           The system memory address to map to the PCI controller.
   @param  NumberOfBytes         On input the number of bytes to map. On output the number of bytes
@@ -147,6 +150,7 @@ EFI_STATUS
 EFIAPI
 IoMmuMap (
   IN     EDKII_IOMMU_PROTOCOL   *This,
+  IN     EFI_HANDLE             DeviceHandle OPTIONAL,
   IN     EDKII_IOMMU_OPERATION  Operation,
   IN     VOID                   *HostAddress,
   IN OUT UINTN                  *NumberOfBytes,
@@ -160,6 +164,10 @@ IoMmuMap (
   EFI_PHYSICAL_ADDRESS  DmaMemoryTop;
   BOOLEAN               NeedRemap;
   EFI_TPL               OriginalTpl;
+
+  if (!mVtdInitialized) {
+    return EFI_NOT_READY;
+  }
 
   if ((NumberOfBytes == NULL) || (DeviceAddress == NULL) ||
       (Mapping == NULL))
@@ -434,6 +442,10 @@ IoMmuAllocateBuffer (
 {
   EFI_STATUS            Status;
   EFI_PHYSICAL_ADDRESS  PhysicalAddress;
+
+  if (!mVtdInitialized) {
+    return EFI_NOT_READY;
+  }
 
   DEBUG ((DEBUG_VERBOSE, "IoMmuAllocateBuffer: ==> 0x%08x\n", Pages));
 
